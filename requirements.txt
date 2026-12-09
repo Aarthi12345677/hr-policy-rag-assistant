@@ -1,0 +1,6 @@
+langchain-text-splitters
+chromadb
+sentence-transformers
+pypdf
+ollama
+streamlit
