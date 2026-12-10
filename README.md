@@ -1,6 +1,6 @@
 # HR Policy RAG Assistant
 
-Ask questions about a company HR policy PDF and get answers with source pages. Runs fully offline on a CPU-only laptop.
+Ask questions about company documents (HR policy, IT security handbook, product FAQ, onboarding guide) and get answers with source pages. Runs fully offline on a CPU-only laptop.
 
 ## Problem
 
@@ -16,7 +16,7 @@ Python, pypdf, LangChain text splitter, sentence-transformers (all-MiniLM-L6-v2)
 
 ## How it works
 
-1. The PDF is split into chunks (800 characters, 100 overlap)
+1. The PDFs are split into chunks (800 characters, 100 overlap)
 2. Chunks are converted to embeddings and stored in Chroma
 3. A question retrieves the top 4 similar chunks
 4. The LLM answers only from those chunks and cites the page
@@ -25,12 +25,12 @@ Python, pypdf, LangChain text splitter, sentence-transformers (all-MiniLM-L6-v2)
 
 1. Install Ollama, then run `ollama pull llama3.2:3b`
 2. `pip install -r requirements.txt`
-3. Put your PDF in the `data` folder
+3. Put your PDFs in the `data` folder
 4. `python build_db.py`, then `python ask.py`
 5. `python -m streamlit run app.py` to open the chat UI
 6. `python eval.py` or `python experiments.py` for evaluation
 
-## Results (12 test questions + 4 out-of-scope)
+## Results: single document (HR policy, 12 questions + 4 out-of-scope)
 
 | Config | Chunks | Retrieval hit | Answer accuracy | Sec/answer |
 |---|---|---|---|---|
@@ -46,6 +46,23 @@ Out-of-scope questions: 4/4 answered "I don't know".
 - Smaller chunks (400) lowered retrieval and accuracy
 - A stricter prompt did not improve answers
 - Remaining error: the 3B model mixes nearby numbers (final settlement 45 days vs experience letter 7 days)
+
+## Results: multi-document test
+
+The assistant was then tested with 4 company documents (HR policy, IT security handbook, product FAQ, onboarding guide) and 20 questions.
+
+| top-k | Retrieval hit |
+|---|---|
+| 1 | 15/20 (75%) |
+| 2 | 19/20 (95%) |
+| 4 | 19/20 (95%) |
+| 6 | 19/20 (95%) |
+
+- Answer accuracy (k=4): 19/20 (95%)
+- Out-of-scope questions: 4/4 answered "I don't know"
+- Average time per answer: 11.4 sec on a CPU-only laptop
+- With more documents, top-1 retrieval dropped (83% with one document, 75% with four), but top-2 already reached 95%
+- The one miss looks like a scoring issue: the model answered "30, 60 and 90 days" and the keyword check expected "30 days"
 
 ## Limitations
 
